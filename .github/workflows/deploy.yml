@@ -82,8 +82,9 @@ jobs:
           ./venv/bin/pip install -r requirements.txt
            
           echo "Restarting the app"
-          sudo source venv/bin/activate
-          sudo python app.py
+          echo "Starting the app in background"
+          pkill -f "python app.py" || true
+          nohup ./venv/bin/python app.py > app.log 2>&1 &
 
           echo "Application deployment completed"
           EOF
