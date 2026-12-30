@@ -77,14 +77,13 @@ jobs:
           echo "Navigating to application"
           cd /home/ubuntu/python-app/
           rm -rf venv
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-full python3-pip python3-wheel
-          python3 -m venv venv
+          python -m venv venv
           ./venv/bin/python -m pip install --upgrade pip
           ./venv/bin/pip install -r requirements.txt
            
           echo "Restarting the app"
-          sudo systemctl restart python-app
+          sudo source venv/bin/activate
+          sudo python app.py
 
           echo "Application deployment completed"
           EOF
