@@ -31,60 +31,49 @@ jobs:
     name: deploy the python application
     needs: build
     runs-on: ubuntu-latest
-
+    environment: dev
     env:
       EC2_HOST: ${{ secrets.EC2_HOST }}
       EC2_USER: ${{ secrets.EC2_USER }}
       EC2_SSH: ${{ secrets.EC2_SSH }}
-      EC2_kNOWNHOST: ${{ secrets.EC2_kNOWNHOST }}
-
+      EC2_KNOWNHOST: ${{ secrets.EC2_KNOWNHOST }}
     steps:
       - name: checkout source code
         uses: actions/checkout@v4
 
-      - name: configure the ssh application
+      - name: configure ssh
         run: |
-           mkdir -p ~/.ssh
-           chmod 700 ~/.ssh
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
 
-           printf '%s\n' "$EC2_SSH" > ~/.ssh/ec2_key
-           chmod 600 ~/.ssh/ec2_key
+          printf '%s\n' "$EC2_SSH" > ~/.ssh/ec2_key
+          chmod 600 ~/.ssh/ec2_key
 
-           printf '%s\n' "$EC2_kNOWNHOST" > ~/.ssh/known_hosts
-           chmod 600 ~/.ssh/known_hosts
+          printf '%s\n' "$EC2_KNOWNHOST" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
-      - name: Copy applicaton files to ec2
+      - name: copy application files to ec2
         run: |
-           scp -i ~/.ssh/ec2_key \
-           -o StrictHostKeyChecking=yes \
-           app.py requirements.txt \
-           "$EC2_USER@$EC2_HOST:/home/ubuntu/python-app/"
-      
-      - name: Deploy application
+          scp -i ~/.ssh/ec2_key \
+            -o StrictHostKeyChecking=yes \
+            app.py requirements.txt \
+            "$EC2_USER@$EC2_HOST:/home/ubuntu/python-app/"
+
+      - name: deploy application
         run: |
           ssh -i ~/.ssh/ec2_key \
-           -o StrictHostKeyChecking=yes \
-           "$EC2_USER@$EC2_HOST" << 'EOF'
+            -o StrictHostKeyChecking=yes \
+            "$EC2_USER@$EC2_HOST" 'bash -s' <<'EOF'
+          set -e
+          echo "Navigating to application"
+          cd /home/ubuntu/python-app/
 
-           set -e 
+          echo "Installing python dependencies"
+          ./venv/bin/pip install -r requirements.txt
 
-           echo "Navigation to application"
-           cd /home/ubuntu/python-app/
+          echo "Restarting the app"
+          sudo systemctl restart python-app
 
-           echo "Installing python dependencies"
-           ./venv/bin/pip install -r requirements.txt
-
-           echo "restart the app"
-           sudo systemctl restart python-app
-
-           echo "application deployment completed"
-          EOF 
-
-
-      
-              
-           
-                        
-
-
-
+          echo "Application deployment completed"
+          EOF
+  
