@@ -9,7 +9,7 @@ on:
 permissions: 
      contents: read
 
-Jobs:
+jobs:
   build:
     name: test the app
     runs-on: ubuntu-latest
