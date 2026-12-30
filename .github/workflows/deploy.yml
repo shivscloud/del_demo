@@ -32,43 +32,52 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment: dev
-    env:
-      EC2_HOST: ${{ secrets.EC2_HOST }}
-      EC2_USER: ${{ secrets.EC2_USER }}
-      EC2_SSH: ${{ secrets.EC2_SSH }}
-      EC2_KNOWNHOST: ${{ secrets.EC2_KNOWNHOST }}
+
     steps:
-      - name: checkout source code
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: configure ssh
+      - name: Setup SSH key
         run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
-          printf '%s\n' "$EC2_SSH" > ~/.ssh/ec2_key
-          chmod 600 ~/.ssh/ec2_key
-
-          printf '%s\n' "$EC2_KNOWNHOST" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-
-      - name: copy application files to ec2
-        run: |
-          scp -i ~/.ssh/ec2_key \
-            -o StrictHostKeyChecking=yes \
-            app.py requirements.txt \
-            "$EC2_USER@$EC2_HOST:/home/ubuntu/python-app/"
-
-      - name: deploy application
-        run: |
-          ssh -i ~/.ssh/ec2_key \
-            -o StrictHostKeyChecking=yes \
-            "$EC2_USER@$EC2_HOST" 'bash -s' <<'EOF'
           set -e
+          echo "${{ secrets.EC2_SSH }}" > /tmp/ec2_key.pem
+          chmod 600 /tmp/ec2_key.pem
+
+      - name: Prepare EC2
+        run: |
+          ssh \
+            -o StrictHostKeyChecking=no \
+            -o ConnectTimeout=30 \
+            -i /tmp/ec2_key.pem \
+            ubuntu@${{ secrets.EC2_HOST }} << 'EOF'
+          set -e
+
+          echo "Preparing EC2"
+          mkdir -p /home/ubuntu/python-app
+          EOF
+
+      - name: Copy application files to EC2
+        run: |
+          scp \
+            -o StrictHostKeyChecking=no \
+            -o ConnectTimeout=30 \
+            -i /tmp/ec2_key.pem \
+            app.py requirements.txt \
+            ubuntu@${{ secrets.EC2_HOST }}:/home/ubuntu/python-app/
+
+      - name: Deploy application
+        run: |
+          ssh \
+            -o StrictHostKeyChecking=no \
+            -o ConnectTimeout=30 \
+            -i /tmp/ec2_key.pem \
+            ubuntu@${{ secrets.EC2_HOST }} << 'EOF'
+          set -e
+
           echo "Navigating to application"
           cd /home/ubuntu/python-app/
 
-          echo "Installing python dependencies"
+          echo "Installing Python dependencies"
           ./venv/bin/pip install -r requirements.txt
 
           echo "Restarting the app"
@@ -76,4 +85,3 @@ jobs:
 
           echo "Application deployment completed"
           EOF
-  
