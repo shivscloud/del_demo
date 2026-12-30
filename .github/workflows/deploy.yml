@@ -6,7 +6,8 @@ on:
       - main
   workflow_dispatch:
 
-permissions: read
+permissions: 
+     contents: read
 
 Jobs:
   build:
